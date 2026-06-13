@@ -1,0 +1,33 @@
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Secrets
+.env
+.env.*
+secrets.*
+*.pem
+*.key
+
+# JetBrains plugin
+jetbrains/.gradle/
+jetbrains/.intellijPlatform/
+jetbrains/build/
+jetbrains/out/
+
+# VS Code extension
+vscode/node_modules/
+vscode/out/
+vscode/*.vsix
+vscode/coverage/
+
+# Python evals
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Logs
+*.log

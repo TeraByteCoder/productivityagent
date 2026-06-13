@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://controlledcodeassistant.dev/schemas/ai-response.schema.json",
+  "title": "Controlled Code Assistant AI Response",
+  "type": "object",
+  "required": [
+    "replacementCode"
+  ],
+  "properties": {
+    "replacementCode": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

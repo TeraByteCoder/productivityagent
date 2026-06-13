@@ -1,0 +1,41 @@
+<idea-plugin>
+    <id>dev.controlledcodeassistant</id>
+    <name>Controlled Code Assistant</name>
+    <vendor email="maintainers@controlledcodeassistant.dev">Controlled Code Assistant contributors</vendor>
+
+    <description>
+        Selection-first AI code transformations with explicit diff preview before applying changes.
+    </description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationService serviceImplementation="dev.controlledcodeassistant.settings.AssistantSettingsState"/>
+        <applicationConfigurable
+                parentId="tools"
+                instance="dev.controlledcodeassistant.settings.AssistantSettingsConfigurable"
+                id="dev.controlledcodeassistant.settings"
+                displayName="Controlled Code Assistant"/>
+        <notificationGroup id="Controlled Code Assistant" displayType="BALLOON"/>
+    </extensions>
+
+    <actions>
+        <group id="ControlledCodeAssistant.Actions"
+               text="Controlled Code Assistant"
+               popup="true">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <action id="ControlledCodeAssistant.RewriteSelection"
+                    class="dev.controlledcodeassistant.actions.RewriteSelectionAction"
+                    text="Rewrite Selected Code"
+                    description="Rewrite the selected code with AI assistance"/>
+            <action id="ControlledCodeAssistant.ImplementPseudocode"
+                    class="dev.controlledcodeassistant.actions.ImplementPseudocodeAction"
+                    text="Implement Pseudocode"
+                    description="Implement the selected pseudocode"/>
+            <action id="ControlledCodeAssistant.GenerateFunctionBody"
+                    class="dev.controlledcodeassistant.actions.GenerateFunctionBodyAction"
+                    text="Generate Function Body"
+                    description="Generate a replacement body for the selected function body"/>
+        </group>
+    </actions>
+</idea-plugin>
