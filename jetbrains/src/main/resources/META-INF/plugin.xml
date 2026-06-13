@@ -27,15 +27,21 @@
             <action id="ControlledCodeAssistant.RewriteSelection"
                     class="dev.controlledcodeassistant.actions.RewriteSelectionAction"
                     text="Rewrite Selected Code"
-                    description="Rewrite the selected code with AI assistance"/>
+                    description="Rewrite the selected code with AI assistance">
+                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt R"/>
+            </action>
             <action id="ControlledCodeAssistant.ImplementPseudocode"
                     class="dev.controlledcodeassistant.actions.ImplementPseudocodeAction"
                     text="Implement Pseudocode"
-                    description="Implement the selected pseudocode"/>
+                    description="Implement the selected pseudocode">
+                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt P"/>
+            </action>
             <action id="ControlledCodeAssistant.GenerateFunctionBody"
                     class="dev.controlledcodeassistant.actions.GenerateFunctionBodyAction"
                     text="Generate Function Body"
-                    description="Generate a replacement body for the selected function body"/>
+                    description="Generate a replacement body for the selected function body">
+                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt B"/>
+            </action>
         </group>
     </actions>
 </idea-plugin>

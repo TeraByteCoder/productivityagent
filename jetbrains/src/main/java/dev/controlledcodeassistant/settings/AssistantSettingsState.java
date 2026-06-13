@@ -15,6 +15,7 @@ public final class AssistantSettingsState implements PersistentStateComponent<As
     public static final double DEFAULT_TEMPERATURE = 0.1;
     public static final int DEFAULT_MAX_OUTPUT_TOKENS = 2048;
     public static final boolean DEFAULT_INCLUDE_NEARBY_CONTEXT = true;
+    public static final String DEFAULT_FUNCTION_BODY_INSTRUCTION_MODE = FunctionBodyInstructionMode.MANUAL.name();
 
     private StateData state = new StateData();
 
@@ -38,5 +39,12 @@ public final class AssistantSettingsState implements PersistentStateComponent<As
         public double temperature = DEFAULT_TEMPERATURE;
         public int maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS;
         public boolean includeNearbyContext = DEFAULT_INCLUDE_NEARBY_CONTEXT;
+        public String functionBodyInstructionMode = DEFAULT_FUNCTION_BODY_INSTRUCTION_MODE;
+        public long totalPromptTokens = 0;
+        public long totalCompletionTokens = 0;
+        public long totalTokens = 0;
+        public double inputUsdPerMillionTokens = 0.0;
+        public double outputUsdPerMillionTokens = 0.0;
+        public double estimatedCostUsd = 0.0;
     }
 }

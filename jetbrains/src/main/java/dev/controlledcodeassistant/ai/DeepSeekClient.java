@@ -41,7 +41,7 @@ public class DeepSeekClient implements AiClient {
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             throw new IOException("DeepSeek request failed with HTTP " + response.statusCode());
         }
-        return new AiResponse(extractReplacement(response.body()));
+        return extractResponse(response.body());
     }
 
     public String toJson(AiRequest request) {
@@ -61,7 +61,7 @@ public class DeepSeekClient implements AiClient {
         return gson.toJson(root);
     }
 
-    public String extractReplacement(String json) throws IOException {
+    public AiResponse extractResponse(String json) throws IOException {
         ChatCompletionResponse response = gson.fromJson(json, ChatCompletionResponse.class);
         if (response == null || response.choices == null || response.choices.isEmpty()) {
             throw new IOException("DeepSeek response did not contain choices");
@@ -70,7 +70,11 @@ public class DeepSeekClient implements AiClient {
         if (message == null || message.content == null) {
             throw new IOException("DeepSeek response did not contain replacement code");
         }
-        return stripMarkdownFences(message.content);
+        return new AiResponse(stripMarkdownFences(message.content), usage(response.usage));
+    }
+
+    public String extractReplacement(String json) throws IOException {
+        return extractResponse(json).replacementCode();
     }
 
     private String stripMarkdownFences(String content) {
@@ -91,6 +95,7 @@ public class DeepSeekClient implements AiClient {
 
     private static class ChatCompletionResponse {
         List<Choice> choices;
+        Usage usage;
     }
 
     private static class Choice {
@@ -100,5 +105,23 @@ public class DeepSeekClient implements AiClient {
     private static class Message {
         @SerializedName("content")
         String content;
+    }
+
+    private static class Usage {
+        @SerializedName("prompt_tokens")
+        int promptTokens;
+
+        @SerializedName("completion_tokens")
+        int completionTokens;
+
+        @SerializedName("total_tokens")
+        int totalTokens;
+    }
+
+    private TokenUsage usage(Usage usage) {
+        if (usage == null) {
+            return TokenUsage.empty();
+        }
+        return new TokenUsage(usage.promptTokens, usage.completionTokens, usage.totalTokens);
     }
 }

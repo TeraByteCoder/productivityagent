@@ -1,10 +1,13 @@
 package dev.controlledcodeassistant.settings;
 
 import com.intellij.openapi.options.Configurable;
+import com.intellij.openapi.options.ShowSettingsUtil;
 import org.jetbrains.annotations.Nls;
 import org.jetbrains.annotations.Nullable;
 
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -21,6 +24,9 @@ public class AssistantSettingsConfigurable implements Configurable {
     private JTextField temperatureField;
     private JTextField maxOutputTokensField;
     private JCheckBox includeNearbyContextBox;
+    private JComboBox<FunctionBodyInstructionMode> functionBodyInstructionModeBox;
+    private JTextField inputPriceField;
+    private JTextField outputPriceField;
     private JPasswordField apiKeyField;
 
     @Override
@@ -36,6 +42,10 @@ public class AssistantSettingsConfigurable implements Configurable {
         temperatureField = new JTextField(String.valueOf(state.temperature), 8);
         maxOutputTokensField = new JTextField(String.valueOf(state.maxOutputTokens), 8);
         includeNearbyContextBox = new JCheckBox("Include nearby context", state.includeNearbyContext);
+        functionBodyInstructionModeBox = new JComboBox<>(FunctionBodyInstructionMode.values());
+        functionBodyInstructionModeBox.setSelectedItem(FunctionBodyInstructionMode.fromStoredValue(state.functionBodyInstructionMode));
+        inputPriceField = new JTextField(String.valueOf(state.inputUsdPerMillionTokens), 8);
+        outputPriceField = new JTextField(String.valueOf(state.outputUsdPerMillionTokens), 8);
         apiKeyField = new JPasswordField(nullToEmpty(apiKeyStore.getApiKey()), 30);
 
         JPanel panel = new JPanel(new GridBagLayout());
@@ -45,6 +55,11 @@ public class AssistantSettingsConfigurable implements Configurable {
         addRow(panel, 3, "Max output tokens", maxOutputTokensField);
         addRow(panel, 4, "DeepSeek API key", apiKeyField);
         addRow(panel, 5, "", includeNearbyContextBox);
+        addRow(panel, 6, "Function body instruction", functionBodyInstructionModeBox);
+        addRow(panel, 7, "Input $ / 1M tokens", inputPriceField);
+        addRow(panel, 8, "Output $ / 1M tokens", outputPriceField);
+        addRow(panel, 9, "Tracked usage", usagePanel(state));
+        addRow(panel, 10, "Keyboard shortcuts", shortcutsPanel());
         return panel;
     }
 
@@ -56,6 +71,9 @@ public class AssistantSettingsConfigurable implements Configurable {
                 || !temperatureField.getText().equals(String.valueOf(state.temperature))
                 || !maxOutputTokensField.getText().equals(String.valueOf(state.maxOutputTokens))
                 || includeNearbyContextBox.isSelected() != state.includeNearbyContext
+                || !selectedFunctionBodyInstructionMode().name().equals(state.functionBodyInstructionMode)
+                || !inputPriceField.getText().equals(String.valueOf(state.inputUsdPerMillionTokens))
+                || !outputPriceField.getText().equals(String.valueOf(state.outputUsdPerMillionTokens))
                 || !new String(apiKeyField.getPassword()).equals(nullToEmpty(apiKeyStore.getApiKey()));
     }
 
@@ -67,6 +85,9 @@ public class AssistantSettingsConfigurable implements Configurable {
         state.temperature = parseDouble(temperatureField.getText(), AssistantSettingsState.DEFAULT_TEMPERATURE);
         state.maxOutputTokens = parseInt(maxOutputTokensField.getText(), AssistantSettingsState.DEFAULT_MAX_OUTPUT_TOKENS);
         state.includeNearbyContext = includeNearbyContextBox.isSelected();
+        state.functionBodyInstructionMode = selectedFunctionBodyInstructionMode().name();
+        state.inputUsdPerMillionTokens = parseDouble(inputPriceField.getText(), 0.0);
+        state.outputUsdPerMillionTokens = parseDouble(outputPriceField.getText(), 0.0);
         apiKeyStore.setApiKey(new String(apiKeyField.getPassword()).trim());
     }
 
@@ -78,7 +99,49 @@ public class AssistantSettingsConfigurable implements Configurable {
         temperatureField.setText(String.valueOf(state.temperature));
         maxOutputTokensField.setText(String.valueOf(state.maxOutputTokens));
         includeNearbyContextBox.setSelected(state.includeNearbyContext);
+        functionBodyInstructionModeBox.setSelectedItem(FunctionBodyInstructionMode.fromStoredValue(state.functionBodyInstructionMode));
+        inputPriceField.setText(String.valueOf(state.inputUsdPerMillionTokens));
+        outputPriceField.setText(String.valueOf(state.outputUsdPerMillionTokens));
         apiKeyField.setText(nullToEmpty(apiKeyStore.getApiKey()));
+    }
+
+    private JPanel usagePanel(AssistantSettingsState.StateData state) {
+        JPanel panel = new JPanel(new GridBagLayout());
+        JLabel label = new JLabel(state.totalPromptTokens + " input, "
+                + state.totalCompletionTokens + " output, "
+                + state.totalTokens + " total tokens. Estimated cost: $"
+                + String.format("%.6f", state.estimatedCostUsd));
+        JButton resetButton = new JButton("Reset");
+        resetButton.addActionListener(event -> {
+            state.totalPromptTokens = 0;
+            state.totalCompletionTokens = 0;
+            state.totalTokens = 0;
+            state.estimatedCostUsd = 0.0;
+            label.setText("0 input, 0 output, 0 total tokens. Estimated cost: $0.000000");
+        });
+        addInline(panel, 0, label);
+        addInline(panel, 1, resetButton);
+        return panel;
+    }
+
+    private JPanel shortcutsPanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        JLabel label = new JLabel("Defaults: Ctrl+Alt+R, Ctrl+Alt+P, Ctrl+Alt+B. Change them in Keymap.");
+        JButton keymapButton = new JButton("Open Keymap");
+        keymapButton.addActionListener(event ->
+                ShowSettingsUtil.getInstance().showSettingsDialog(null, "Keymap"));
+        addInline(panel, 0, label);
+        addInline(panel, 1, keymapButton);
+        return panel;
+    }
+
+    private void addInline(JPanel panel, int column, JComponent component) {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = column;
+        constraints.gridy = 0;
+        constraints.insets = new Insets(0, column == 0 ? 0 : 8, 0, 0);
+        constraints.anchor = GridBagConstraints.WEST;
+        panel.add(component, constraints);
     }
 
     private void addRow(JPanel panel, int row, String label, JComponent component) {
@@ -112,6 +175,14 @@ public class AssistantSettingsConfigurable implements Configurable {
         } catch (NumberFormatException ignored) {
             return fallback;
         }
+    }
+
+    private FunctionBodyInstructionMode selectedFunctionBodyInstructionMode() {
+        Object selectedItem = functionBodyInstructionModeBox.getSelectedItem();
+        if (selectedItem instanceof FunctionBodyInstructionMode mode) {
+            return mode;
+        }
+        return FunctionBodyInstructionMode.MANUAL;
     }
 
     private String nullToEmpty(String value) {

@@ -3,6 +3,7 @@ package dev.controlledcodeassistant;
 import dev.controlledcodeassistant.context.SelectionContext;
 import dev.controlledcodeassistant.prompts.PromptBuilder;
 import dev.controlledcodeassistant.prompts.PromptType;
+import dev.controlledcodeassistant.settings.FunctionBodyInstructionMode;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -24,5 +25,26 @@ class PromptBuilderTest {
     @Test
     void systemPromptForbidsChangesOutsideSelection() {
         assertTrue(PromptBuilder.SYSTEM_PROMPT.contains("Do not modify code outside the selected region."));
+    }
+
+    @Test
+    void generateFunctionBodyPromptPreservesSelectedFunctionHeader() {
+        SelectionContext context = new SelectionContext(
+                "Example.java",
+                "java",
+                "int add(int a, int b) {\n    // return the sum\n}",
+                ""
+        );
+
+        String prompt = new PromptBuilder().buildUserPrompt(
+                PromptType.GENERATE_FUNCTION_BODY,
+                context,
+                "Use the comment inside the selected function/body as the behavior instruction.",
+                FunctionBodyInstructionMode.COMMENT_INSIDE_FUNCTION
+        );
+
+        assertTrue(prompt.contains("return a complete replacement for the entire selected region"));
+        assertTrue(prompt.contains("including that signature/declaration"));
+        assertTrue(prompt.contains("Never drop code that is part of the selected region"));
     }
 }

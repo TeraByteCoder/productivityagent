@@ -18,6 +18,8 @@ import dev.controlledcodeassistant.prompts.PromptBuilder;
 import dev.controlledcodeassistant.prompts.PromptType;
 import dev.controlledcodeassistant.settings.ApiKeyStore;
 import dev.controlledcodeassistant.settings.AssistantSettingsState;
+import dev.controlledcodeassistant.settings.FunctionBodyInstructionMode;
+import dev.controlledcodeassistant.settings.UsageTracker;
 import dev.controlledcodeassistant.ui.DiffPreviewService;
 import dev.controlledcodeassistant.ui.InstructionDialog;
 import dev.controlledcodeassistant.ui.Notifications;
@@ -38,6 +40,7 @@ abstract class SelectionAiAction extends AnAction {
     private final SelectionReplacer selectionReplacer = new SelectionReplacer();
     private final Notifications notifications = new Notifications();
     private final ApiKeyStore apiKeyStore = new ApiKeyStore();
+    private final UsageTracker usageTracker = new UsageTracker();
 
     SelectionAiAction(
             PromptType promptType,
@@ -70,15 +73,19 @@ abstract class SelectionAiAction extends AnAction {
             return;
         }
 
-        String instruction = instructionDialog.ask(project, dialogTitle, instructionPrompt);
-        if (instruction == null || (requireInstruction && instruction.isBlank())) {
+        AssistantSettingsState.StateData settings = AssistantSettingsState.getInstance().getState();
+        FunctionBodyInstructionMode functionBodyInstructionMode = FunctionBodyInstructionMode.fromStoredValue(settings.functionBodyInstructionMode);
+        String instruction = instruction(project, functionBodyInstructionMode);
+        if (instruction == null || (shouldRequireInstruction(functionBodyInstructionMode) && instruction.isBlank())) {
             notifications.info(project, "No instruction provided. No changes were made.");
             return;
         }
 
-        AssistantSettingsState.StateData settings = AssistantSettingsState.getInstance().getState();
-        SelectionContext context = contextBuilder.build(editor, settings.includeNearbyContext);
-        String userPrompt = promptBuilder.buildUserPrompt(promptType, context, instruction);
+        boolean includeNearbyContext = settings.includeNearbyContext
+                || (promptType == PromptType.GENERATE_FUNCTION_BODY
+                && functionBodyInstructionMode == FunctionBodyInstructionMode.COMMENT_ABOVE_FUNCTION);
+        SelectionContext context = contextBuilder.build(editor, includeNearbyContext);
+        String userPrompt = promptBuilder.buildUserPrompt(promptType, context, instruction, functionBodyInstructionMode);
         AiRequest request = new AiRequest(
                 settings.model,
                 settings.temperature,
@@ -96,13 +103,34 @@ abstract class SelectionAiAction extends AnAction {
                 indicator.setText("Requesting replacement code...");
                 try {
                     AiResponse response = aiClient.complete(request, apiKey);
-                    ApplicationManager.getApplication().invokeLater(() -> previewAndMaybeApply(project, editor, context.selectedCode(), response.replacementCode()));
+                    ApplicationManager.getApplication().invokeLater(() -> {
+                        notifications.info(project, usageTracker.recordUsage(response.usage(), settings));
+                        previewAndMaybeApply(project, editor, context.selectedCode(), response.replacementCode());
+                    });
                 } catch (Exception exception) {
                     ApplicationManager.getApplication().invokeLater(() ->
                             notifications.error(project, "AI request failed: " + exception.getMessage()));
                 }
             }
         }.queue();
+    }
+
+    private String instruction(Project project, FunctionBodyInstructionMode functionBodyInstructionMode) {
+        if (promptType != PromptType.GENERATE_FUNCTION_BODY || functionBodyInstructionMode == FunctionBodyInstructionMode.MANUAL) {
+            return instructionDialog.ask(project, dialogTitle, instructionPrompt);
+        }
+        return switch (functionBodyInstructionMode) {
+            case COMMENT_ABOVE_FUNCTION -> "Use the comment directly above the selected function as the behavior instruction.";
+            case COMMENT_INSIDE_FUNCTION -> "Use the comment inside the selected function/body as the behavior instruction.";
+            case MANUAL -> "";
+        };
+    }
+
+    private boolean shouldRequireInstruction(FunctionBodyInstructionMode functionBodyInstructionMode) {
+        if (promptType == PromptType.GENERATE_FUNCTION_BODY && functionBodyInstructionMode != FunctionBodyInstructionMode.MANUAL) {
+            return false;
+        }
+        return requireInstruction;
     }
 
     private void previewAndMaybeApply(Project project, Editor editor, String originalText, String replacementText) {

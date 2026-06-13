@@ -16,5 +16,9 @@ class SettingsDefaultsTest {
         assertEquals(0.1, state.temperature);
         assertEquals(2048, state.maxOutputTokens);
         assertTrue(state.includeNearbyContext);
+        assertEquals("MANUAL", state.functionBodyInstructionMode);
+        assertEquals(0, state.totalTokens);
+        assertEquals(0.0, state.inputUsdPerMillionTokens);
+        assertEquals(0.0, state.outputUsdPerMillionTokens);
     }
 }
