@@ -8,8 +8,12 @@ public class SelectionReplacer {
     public void replace(Project project, Editor editor, String replacementText) {
         int start = editor.getSelectionModel().getSelectionStart();
         int end = editor.getSelectionModel().getSelectionEnd();
+        replace(project, editor, start, end, replacementText);
+    }
+
+    public void replace(Project project, Editor editor, int startOffset, int endOffset, String replacementText) {
         WriteCommandAction.runWriteCommandAction(project, "Apply Controlled Code Assistant Replacement", null, () -> {
-            editor.getDocument().replaceString(start, end, replacementText);
+            editor.getDocument().replaceString(startOffset, endOffset, replacementText);
             editor.getSelectionModel().removeSelection();
         });
     }

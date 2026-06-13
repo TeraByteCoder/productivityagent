@@ -17,6 +17,7 @@ class SettingsDefaultsTest {
         assertEquals(2048, state.maxOutputTokens);
         assertTrue(state.includeNearbyContext);
         assertEquals("MANUAL", state.functionBodyInstructionMode);
+        assertTrue(!state.generateFunctionDocComment);
         assertEquals(0, state.totalTokens);
         assertEquals(0.0, state.inputUsdPerMillionTokens);
         assertEquals(0.0, state.outputUsdPerMillionTokens);

@@ -10,12 +10,31 @@ public class ContextBuilder {
 
     public SelectionContext build(Editor editor, boolean includeNearbyContext) {
         String selectedText = editor.getSelectionModel().getSelectedText();
+        CodeRange range = selectionRange(editor, selectedText == null ? "" : selectedText);
+        return build(editor, range, includeNearbyContext);
+    }
+
+    public SelectionContext build(Editor editor, CodeRange range, boolean includeNearbyContext) {
         Document document = editor.getDocument();
         VirtualFile file = FileDocumentManager.getInstance().getFile(document);
         String fileName = file == null ? "unknown" : file.getName();
         String language = file == null || file.getExtension() == null ? "unknown" : file.getExtension();
-        String nearbyContext = includeNearbyContext ? nearbyContext(document, editor) : "";
-        return buildForSelection(fileName, language, selectedText == null ? "" : selectedText, nearbyContext);
+        String nearbyContext = includeNearbyContext ? nearbyContext(document, range.startOffset(), range.endOffset()) : "";
+        return buildForSelection(fileName, language, range.text(), nearbyContext);
+    }
+
+    public CodeRange selectionRange(Editor editor) {
+        String selectedText = editor.getSelectionModel().getSelectedText();
+        return selectionRange(editor, selectedText == null ? "" : selectedText);
+    }
+
+    private CodeRange selectionRange(Editor editor, String selectedText) {
+        return new CodeRange(
+                editor.getSelectionModel().getSelectionStart(),
+                editor.getSelectionModel().getSelectionEnd(),
+                selectedText,
+                false
+        );
     }
 
     public SelectionContext buildForSelection(
@@ -38,10 +57,12 @@ public class ContextBuilder {
     }
 
     private String nearbyContext(Document document, Editor editor) {
-        int selectionStart = editor.getSelectionModel().getSelectionStart();
-        int selectionEnd = editor.getSelectionModel().getSelectionEnd();
-        int startLine = document.getLineNumber(selectionStart);
-        int endLine = document.getLineNumber(selectionEnd);
+        return nearbyContext(document, editor.getSelectionModel().getSelectionStart(), editor.getSelectionModel().getSelectionEnd());
+    }
+
+    private String nearbyContext(Document document, int startOffset, int endOffset) {
+        int startLine = document.getLineNumber(startOffset);
+        int endLine = document.getLineNumber(Math.max(startOffset, Math.min(endOffset, document.getTextLength()) - 1));
         int contextStartLine = Math.max(0, startLine - CONTEXT_LINES);
         int contextEndLine = Math.min(document.getLineCount() - 1, endLine + CONTEXT_LINES);
         int contextStartOffset = document.getLineStartOffset(contextStartLine);

@@ -16,6 +16,7 @@ public final class AssistantSettingsState implements PersistentStateComponent<As
     public static final int DEFAULT_MAX_OUTPUT_TOKENS = 2048;
     public static final boolean DEFAULT_INCLUDE_NEARBY_CONTEXT = true;
     public static final String DEFAULT_FUNCTION_BODY_INSTRUCTION_MODE = FunctionBodyInstructionMode.MANUAL.name();
+    public static final boolean DEFAULT_GENERATE_FUNCTION_DOC_COMMENT = false;
 
     private StateData state = new StateData();
 
@@ -40,6 +41,7 @@ public final class AssistantSettingsState implements PersistentStateComponent<As
         public int maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS;
         public boolean includeNearbyContext = DEFAULT_INCLUDE_NEARBY_CONTEXT;
         public String functionBodyInstructionMode = DEFAULT_FUNCTION_BODY_INSTRUCTION_MODE;
+        public boolean generateFunctionDocComment = DEFAULT_GENERATE_FUNCTION_DOC_COMMENT;
         public long totalPromptTokens = 0;
         public long totalCompletionTokens = 0;
         public long totalTokens = 0;

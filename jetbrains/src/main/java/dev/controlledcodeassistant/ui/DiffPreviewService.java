@@ -23,7 +23,7 @@ public class DiffPreviewService {
                 "Controlled Code Assistant Preview",
                 original,
                 replacement,
-                "Current selection",
+                "Current code",
                 "Proposed replacement"
         );
         DiffPreviewDialog dialog = new DiffPreviewDialog(project, request);

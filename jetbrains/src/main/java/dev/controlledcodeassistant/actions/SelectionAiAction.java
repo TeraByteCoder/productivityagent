@@ -12,7 +12,9 @@ import dev.controlledcodeassistant.ai.AiClient;
 import dev.controlledcodeassistant.ai.AiRequest;
 import dev.controlledcodeassistant.ai.AiResponse;
 import dev.controlledcodeassistant.ai.DeepSeekClient;
+import dev.controlledcodeassistant.context.CodeRange;
 import dev.controlledcodeassistant.context.ContextBuilder;
+import dev.controlledcodeassistant.context.FunctionRangeDetector;
 import dev.controlledcodeassistant.context.SelectionContext;
 import dev.controlledcodeassistant.prompts.PromptBuilder;
 import dev.controlledcodeassistant.prompts.PromptType;
@@ -27,6 +29,7 @@ import dev.controlledcodeassistant.write.SelectionReplacer;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.Optional;
 
 abstract class SelectionAiAction extends AnAction {
     private final PromptType promptType;
@@ -34,6 +37,7 @@ abstract class SelectionAiAction extends AnAction {
     private final String instructionPrompt;
     private final boolean requireInstruction;
     private final ContextBuilder contextBuilder = new ContextBuilder();
+    private final FunctionRangeDetector functionRangeDetector = new FunctionRangeDetector();
     private final PromptBuilder promptBuilder = new PromptBuilder();
     private final InstructionDialog instructionDialog = new InstructionDialog();
     private final DiffPreviewService diffPreviewService = new DiffPreviewService();
@@ -62,8 +66,11 @@ abstract class SelectionAiAction extends AnAction {
             return;
         }
 
-        if (!contextBuilder.hasSelection(editor)) {
-            notifications.info(project, "Select code before running Controlled Code Assistant.");
+        AssistantSettingsState.StateData settings = AssistantSettingsState.getInstance().getState();
+        FunctionBodyInstructionMode functionBodyInstructionMode = FunctionBodyInstructionMode.fromStoredValue(settings.functionBodyInstructionMode);
+        Optional<CodeRange> replacementRange = replacementRange(editor, settings.generateFunctionDocComment);
+        if (replacementRange.isEmpty()) {
+            notifications.info(project, noRangeMessage());
             return;
         }
 
@@ -73,8 +80,6 @@ abstract class SelectionAiAction extends AnAction {
             return;
         }
 
-        AssistantSettingsState.StateData settings = AssistantSettingsState.getInstance().getState();
-        FunctionBodyInstructionMode functionBodyInstructionMode = FunctionBodyInstructionMode.fromStoredValue(settings.functionBodyInstructionMode);
         String instruction = instruction(project, functionBodyInstructionMode);
         if (instruction == null || (shouldRequireInstruction(functionBodyInstructionMode) && instruction.isBlank())) {
             notifications.info(project, "No instruction provided. No changes were made.");
@@ -84,8 +89,15 @@ abstract class SelectionAiAction extends AnAction {
         boolean includeNearbyContext = settings.includeNearbyContext
                 || (promptType == PromptType.GENERATE_FUNCTION_BODY
                 && functionBodyInstructionMode == FunctionBodyInstructionMode.COMMENT_ABOVE_FUNCTION);
-        SelectionContext context = contextBuilder.build(editor, includeNearbyContext);
-        String userPrompt = promptBuilder.buildUserPrompt(promptType, context, instruction, functionBodyInstructionMode);
+        CodeRange range = replacementRange.get();
+        SelectionContext context = contextBuilder.build(editor, range, includeNearbyContext);
+        String userPrompt = promptBuilder.buildUserPrompt(
+                promptType,
+                context,
+                instruction,
+                functionBodyInstructionMode,
+                settings.generateFunctionDocComment
+        );
         AiRequest request = new AiRequest(
                 settings.model,
                 settings.temperature,
@@ -105,7 +117,7 @@ abstract class SelectionAiAction extends AnAction {
                     AiResponse response = aiClient.complete(request, apiKey);
                     ApplicationManager.getApplication().invokeLater(() -> {
                         notifications.info(project, usageTracker.recordUsage(response.usage(), settings));
-                        previewAndMaybeApply(project, editor, context.selectedCode(), response.replacementCode());
+                        previewAndMaybeApply(project, editor, range, response.replacementCode());
                     });
                 } catch (Exception exception) {
                     ApplicationManager.getApplication().invokeLater(() ->
@@ -113,6 +125,29 @@ abstract class SelectionAiAction extends AnAction {
                 }
             }
         }.queue();
+    }
+
+    private Optional<CodeRange> replacementRange(Editor editor, boolean includeLeadingComment) {
+        if (contextBuilder.hasSelection(editor)) {
+            CodeRange selectedRange = contextBuilder.selectionRange(editor);
+            if (promptType == PromptType.GENERATE_FUNCTION_BODY && includeLeadingComment) {
+                return Optional.of(functionRangeDetector.includeLeadingComment(editor.getDocument(), selectedRange));
+            }
+            return Optional.of(selectedRange);
+        }
+
+        if (promptType == PromptType.GENERATE_FUNCTION_BODY) {
+            return functionRangeDetector.detectFunctionAtCaret(editor, includeLeadingComment);
+        }
+
+        return Optional.empty();
+    }
+
+    private String noRangeMessage() {
+        if (promptType == PromptType.GENERATE_FUNCTION_BODY) {
+            return "Place the caret inside a function or select code before running Generate Function Body.";
+        }
+        return "Select code before running Controlled Code Assistant.";
     }
 
     private String instruction(Project project, FunctionBodyInstructionMode functionBodyInstructionMode) {
@@ -133,13 +168,13 @@ abstract class SelectionAiAction extends AnAction {
         return requireInstruction;
     }
 
-    private void previewAndMaybeApply(Project project, Editor editor, String originalText, String replacementText) {
+    private void previewAndMaybeApply(Project project, Editor editor, CodeRange range, String replacementText) {
         if (replacementText == null || replacementText.isBlank()) {
             notifications.error(project, "The model returned an empty replacement. No changes were made.");
             return;
         }
-        if (diffPreviewService.showAndAskToApply(project, originalText, replacementText)) {
-            selectionReplacer.replace(project, editor, replacementText);
+        if (diffPreviewService.showAndAskToApply(project, range.text(), replacementText)) {
+            selectionReplacer.replace(project, editor, range.startOffset(), range.endOffset(), replacementText);
         }
     }
 }

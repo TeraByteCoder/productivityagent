@@ -25,6 +25,7 @@ public class AssistantSettingsConfigurable implements Configurable {
     private JTextField maxOutputTokensField;
     private JCheckBox includeNearbyContextBox;
     private JComboBox<FunctionBodyInstructionMode> functionBodyInstructionModeBox;
+    private JCheckBox generateFunctionDocCommentBox;
     private JTextField inputPriceField;
     private JTextField outputPriceField;
     private JPasswordField apiKeyField;
@@ -44,6 +45,10 @@ public class AssistantSettingsConfigurable implements Configurable {
         includeNearbyContextBox = new JCheckBox("Include nearby context", state.includeNearbyContext);
         functionBodyInstructionModeBox = new JComboBox<>(FunctionBodyInstructionMode.values());
         functionBodyInstructionModeBox.setSelectedItem(FunctionBodyInstructionMode.fromStoredValue(state.functionBodyInstructionMode));
+        generateFunctionDocCommentBox = new JCheckBox(
+                "Generate and replace function documentation comment above the function",
+                state.generateFunctionDocComment
+        );
         inputPriceField = new JTextField(String.valueOf(state.inputUsdPerMillionTokens), 8);
         outputPriceField = new JTextField(String.valueOf(state.outputUsdPerMillionTokens), 8);
         apiKeyField = new JPasswordField(nullToEmpty(apiKeyStore.getApiKey()), 30);
@@ -56,10 +61,11 @@ public class AssistantSettingsConfigurable implements Configurable {
         addRow(panel, 4, "DeepSeek API key", apiKeyField);
         addRow(panel, 5, "", includeNearbyContextBox);
         addRow(panel, 6, "Function body instruction", functionBodyInstructionModeBox);
-        addRow(panel, 7, "Input $ / 1M tokens", inputPriceField);
-        addRow(panel, 8, "Output $ / 1M tokens", outputPriceField);
-        addRow(panel, 9, "Tracked usage", usagePanel(state));
-        addRow(panel, 10, "Keyboard shortcuts", shortcutsPanel());
+        addRow(panel, 7, "", generateFunctionDocCommentBox);
+        addRow(panel, 8, "Input $ / 1M tokens", inputPriceField);
+        addRow(panel, 9, "Output $ / 1M tokens", outputPriceField);
+        addRow(panel, 10, "Tracked usage", usagePanel(state));
+        addRow(panel, 11, "Keyboard shortcuts", shortcutsPanel());
         return panel;
     }
 
@@ -72,6 +78,7 @@ public class AssistantSettingsConfigurable implements Configurable {
                 || !maxOutputTokensField.getText().equals(String.valueOf(state.maxOutputTokens))
                 || includeNearbyContextBox.isSelected() != state.includeNearbyContext
                 || !selectedFunctionBodyInstructionMode().name().equals(state.functionBodyInstructionMode)
+                || generateFunctionDocCommentBox.isSelected() != state.generateFunctionDocComment
                 || !inputPriceField.getText().equals(String.valueOf(state.inputUsdPerMillionTokens))
                 || !outputPriceField.getText().equals(String.valueOf(state.outputUsdPerMillionTokens))
                 || !new String(apiKeyField.getPassword()).equals(nullToEmpty(apiKeyStore.getApiKey()));
@@ -86,6 +93,7 @@ public class AssistantSettingsConfigurable implements Configurable {
         state.maxOutputTokens = parseInt(maxOutputTokensField.getText(), AssistantSettingsState.DEFAULT_MAX_OUTPUT_TOKENS);
         state.includeNearbyContext = includeNearbyContextBox.isSelected();
         state.functionBodyInstructionMode = selectedFunctionBodyInstructionMode().name();
+        state.generateFunctionDocComment = generateFunctionDocCommentBox.isSelected();
         state.inputUsdPerMillionTokens = parseDouble(inputPriceField.getText(), 0.0);
         state.outputUsdPerMillionTokens = parseDouble(outputPriceField.getText(), 0.0);
         apiKeyStore.setApiKey(new String(apiKeyField.getPassword()).trim());
@@ -100,6 +108,7 @@ public class AssistantSettingsConfigurable implements Configurable {
         maxOutputTokensField.setText(String.valueOf(state.maxOutputTokens));
         includeNearbyContextBox.setSelected(state.includeNearbyContext);
         functionBodyInstructionModeBox.setSelectedItem(FunctionBodyInstructionMode.fromStoredValue(state.functionBodyInstructionMode));
+        generateFunctionDocCommentBox.setSelected(state.generateFunctionDocComment);
         inputPriceField.setText(String.valueOf(state.inputUsdPerMillionTokens));
         outputPriceField.setText(String.valueOf(state.outputUsdPerMillionTokens));
         apiKeyField.setText(nullToEmpty(apiKeyStore.getApiKey()));

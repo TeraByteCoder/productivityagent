@@ -47,4 +47,26 @@ class PromptBuilderTest {
         assertTrue(prompt.contains("including that signature/declaration"));
         assertTrue(prompt.contains("Never drop code that is part of the selected region"));
     }
+
+    @Test
+    void generateFunctionBodyPromptCanRequestDocumentationComment() {
+        SelectionContext context = new SelectionContext(
+                "Example.java",
+                "java",
+                "int add(int a, int b) {\n    return 0;\n}",
+                "/** old comment */"
+        );
+
+        String prompt = new PromptBuilder().buildUserPrompt(
+                PromptType.GENERATE_FUNCTION_BODY,
+                context,
+                "Return the sum.",
+                FunctionBodyInstructionMode.MANUAL,
+                true
+        );
+
+        assertTrue(prompt.contains("Generate a language-appropriate documentation comment directly above the function/method"));
+        assertTrue(prompt.contains("Include documented parameters"));
+        assertTrue(prompt.contains("replace it with the new documentation comment"));
+    }
 }
