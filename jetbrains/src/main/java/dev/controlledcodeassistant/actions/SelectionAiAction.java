@@ -21,6 +21,7 @@ import dev.controlledcodeassistant.prompts.PromptType;
 import dev.controlledcodeassistant.settings.ApiKeyStore;
 import dev.controlledcodeassistant.settings.AssistantSettingsState;
 import dev.controlledcodeassistant.settings.FunctionBodyInstructionMode;
+import dev.controlledcodeassistant.settings.ProviderProfile;
 import dev.controlledcodeassistant.settings.UsageTracker;
 import dev.controlledcodeassistant.ui.DiffPreviewService;
 import dev.controlledcodeassistant.ui.InstructionDialog;
@@ -67,6 +68,7 @@ abstract class SelectionAiAction extends AnAction {
         }
 
         AssistantSettingsState.StateData settings = AssistantSettingsState.getInstance().getState();
+        ProviderProfile providerProfile = AssistantSettingsState.getInstance().activeProviderProfile();
         FunctionBodyInstructionMode functionBodyInstructionMode = FunctionBodyInstructionMode.fromStoredValue(settings.functionBodyInstructionMode);
         Optional<CodeRange> replacementRange = replacementRange(editor, settings.generateFunctionDocComment);
         if (replacementRange.isEmpty()) {
@@ -74,9 +76,9 @@ abstract class SelectionAiAction extends AnAction {
             return;
         }
 
-        String apiKey = apiKeyStore.getApiKey();
-        if (apiKey == null || apiKey.isBlank()) {
-            notifications.error(project, "Configure your DeepSeek API key in Settings | Tools | Controlled Code Assistant.");
+        String apiKey = apiKeyStore.getApiKey(providerProfile.id());
+        if (providerProfile.requiresApiKey() && (apiKey == null || apiKey.isBlank())) {
+            notifications.error(project, "Configure an API key for the active provider profile in Settings | Tools | Controlled Code Assistant.");
             return;
         }
 
@@ -99,7 +101,7 @@ abstract class SelectionAiAction extends AnAction {
                 settings.generateFunctionDocComment
         );
         AiRequest request = new AiRequest(
-                settings.model,
+                providerProfile.model(),
                 settings.temperature,
                 settings.maxOutputTokens,
                 List.of(
@@ -108,7 +110,7 @@ abstract class SelectionAiAction extends AnAction {
                 )
         );
 
-        AiClient aiClient = new DeepSeekClient(settings.baseUrl);
+        AiClient aiClient = new DeepSeekClient(providerProfile);
         new Task.Backgroundable(project, dialogTitle, false) {
             @Override
             public void run(@NotNull ProgressIndicator indicator) {

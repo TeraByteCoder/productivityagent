@@ -7,6 +7,8 @@ Controlled Code Assistant is designed around explicit local control.
 - API keys are stored locally using IDE secure storage.
 - JetBrains uses the IDE password safe.
 - VS Code uses SecretStorage.
+- JetBrains provider profiles store API keys separately per profile.
+- Local provider profiles can be configured without an API key.
 - API keys must never be committed.
 - The repository ignores common secret file patterns, but users remain
   responsible for not adding secrets to source control.

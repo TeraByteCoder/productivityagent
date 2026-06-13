@@ -30,7 +30,10 @@ same selection-first workflow can be used in both environments.
 - Implement selected pseudocode.
 - Generate a selected function body.
 - Use DeepSeek by default through an OpenAI-compatible chat completion request.
-- Configure model, base URL, temperature, token limit, and nearby-context usage.
+- Configure provider profiles, model, base URL, endpoint path, temperature,
+  token limit, caching mode, and nearby-context usage.
+- Use hosted APIs with secure API keys or local OpenAI-compatible APIs without
+  an API key.
 - Preview diffs before applying any replacement.
 - Store API keys in IDE secure storage.
 - Share prompt contracts between JetBrains and VS Code implementations.
@@ -72,8 +75,14 @@ https://api.deepseek.com
 
 ### JetBrains API Key
 
-Open `Settings | Tools | Controlled Code Assistant`, then save your DeepSeek API
-key. The key is stored with the JetBrains password safe, not in the project.
+Open `Settings | Tools | Controlled Code Assistant`, then select or create a
+provider profile. API keys are stored per profile with the JetBrains password
+safe, not in the project. Local OpenAI-compatible providers can disable
+`Requires API key`.
+
+Prompt caching is provider-specific. DeepSeek context caching is automatic and
+cache hit/miss tokens are tracked when returned by the API. Other compatible
+providers can use `prompt_cache_key` or `cache_prompt=true` when supported.
 
 ### VS Code API Key
 

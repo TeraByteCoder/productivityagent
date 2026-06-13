@@ -70,11 +70,20 @@ diff generation and application.
 Both integrations use a small `AiClient` abstraction. The default implementation
 targets DeepSeek with an OpenAI-compatible chat completion request shape.
 
+The JetBrains integration supports provider profiles. A profile contains a
+display name, base URL, endpoint path, model, API-key requirement, prompt-cache
+mode, and cache key. API keys are stored separately in secure storage per
+profile.
+
 The model and base URL are configurable. The default model is:
 
 ```text
 deepseek-v4-flash
 ```
+
+Prompt caching is provider-specific. DeepSeek context caching is automatic.
+Other compatible providers can optionally receive `prompt_cache_key` or
+`cache_prompt=true` when the selected profile enables those modes.
 
 ## Selection-First Context Builder
 

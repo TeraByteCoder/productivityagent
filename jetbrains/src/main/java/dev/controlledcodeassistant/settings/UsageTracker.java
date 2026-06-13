@@ -15,11 +15,15 @@ public class UsageTracker {
         state.totalPromptTokens += usage.promptTokens();
         state.totalCompletionTokens += usage.completionTokens();
         state.totalTokens += usage.totalTokens();
+        state.totalCachedPromptTokens += usage.cachedPromptTokens();
+        state.totalCacheMissPromptTokens += usage.cacheMissPromptTokens();
 
         double requestCost = estimateCost(
                 usage.promptTokens(),
+                usage.cachedPromptTokens(),
                 usage.completionTokens(),
                 state.inputUsdPerMillionTokens,
+                state.cachedInputUsdPerMillionTokens,
                 state.outputUsdPerMillionTokens
         );
         state.estimatedCostUsd += requestCost;
@@ -27,8 +31,12 @@ public class UsageTracker {
         String message = "Usage: " + usage.promptTokens() + " input, "
                 + usage.completionTokens() + " output, "
                 + usage.totalTokens() + " total tokens.";
+        if (usage.cachedPromptTokens() > 0 || usage.cacheMissPromptTokens() > 0) {
+            message += " Cache: " + usage.cachedPromptTokens() + " hit, "
+                    + usage.cacheMissPromptTokens() + " miss input tokens.";
+        }
 
-        if (state.inputUsdPerMillionTokens > 0 || state.outputUsdPerMillionTokens > 0) {
+        if (state.inputUsdPerMillionTokens > 0 || state.cachedInputUsdPerMillionTokens > 0 || state.outputUsdPerMillionTokens > 0) {
             message += " Estimated cost: $" + COST_FORMAT.format(requestCost)
                     + " this request, $" + COST_FORMAT.format(state.estimatedCostUsd) + " total.";
         }
@@ -37,11 +45,15 @@ public class UsageTracker {
 
     private double estimateCost(
             int promptTokens,
+            int cachedPromptTokens,
             int completionTokens,
             double inputUsdPerMillionTokens,
+            double cachedInputUsdPerMillionTokens,
             double outputUsdPerMillionTokens
     ) {
-        return (promptTokens / 1_000_000.0 * inputUsdPerMillionTokens)
+        int nonCachedPromptTokens = Math.max(0, promptTokens - cachedPromptTokens);
+        return (nonCachedPromptTokens / 1_000_000.0 * inputUsdPerMillionTokens)
+                + (cachedPromptTokens / 1_000_000.0 * cachedInputUsdPerMillionTokens)
                 + (completionTokens / 1_000_000.0 * outputUsdPerMillionTokens);
     }
 }
